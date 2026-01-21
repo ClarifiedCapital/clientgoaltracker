@@ -1,0 +1,110 @@
+
+import React, { useState } from 'react';
+import { Client, Goal, GoalStatus, GoalCategory, GoalPriority } from '../types';
+import GoalCard from './GoalCard';
+import { suggestGoalsForClient, generateProgressSummary } from '../services/geminiService';
+
+interface ClientProfileProps {
+  client: Client;
+  goals: Goal[];
+  onAddGoal: (goal: Partial<Goal>) => void;
+  onDeleteGoal: (id: string) => void;
+  onUpdateGoalStatus: (id: string, status: GoalStatus) => void;
+  onUpdateGoalPriority: (id: string, priority: GoalPriority) => void;
+  onUpdateGoalProgress: (id: string, progress: number) => void;
+  onUpdateClientNotes: (id: string, notes: string) => void;
+  onToggleMilestone: (goalId: string, milestoneId: string) => void;
+}
+
+const ClientProfile: React.FC<ClientProfileProps> = ({ 
+  client, goals, onAddGoal, onDeleteGoal, onUpdateGoalStatus, onUpdateGoalPriority, onUpdateGoalProgress, onUpdateClientNotes, onToggleMilestone 
+}) => {
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<any[]>([]);
+
+  const handleGetAiSuggestions = async () => {
+    setIsAiLoading(true);
+    const suggestions = await suggestGoalsForClient(client, goals);
+    setAiSuggestions(suggestions);
+    setIsAiLoading(false);
+  };
+
+  const applyAiGoal = (s: any) => {
+    onAddGoal({
+      title: s.title,
+      description: s.description,
+      category: s.category as GoalCategory,
+      priority: GoalPriority.MEDIUM,
+      deadline: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      milestones: s.milestones.map((m: string) => ({ id: Math.random().toString(), title: m, isCompleted: false }))
+    });
+    setAiSuggestions(prev => prev.filter(item => item.title !== s.title));
+  };
+
+  return (
+    <div className="space-y-8 p-6 md:p-10 animate-fadeIn">
+      <header className="bg-white p-8 rounded-3xl border border-slate-100 flex flex-col md:flex-row items-center gap-8 shadow-sm">
+        <img src={client.avatar} className="w-24 h-24 rounded-3xl shadow-xl border-4 border-white" alt={client.name} />
+        <div className="flex-1 text-center md:text-left">
+          <h2 className="text-3xl font-black text-slate-900">{client.name}</h2>
+          <p className="text-slate-500 mt-2 text-sm">{client.bio}</p>
+        </div>
+        <button onClick={handleGetAiSuggestions} disabled={isAiLoading} className="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg flex items-center gap-2">
+          <i className={`fas ${isAiLoading ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'}`}></i> AI Strategy
+        </button>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {goals.map(g => (
+              <GoalCard 
+                key={g.id} 
+                goal={g} 
+                onDelete={onDeleteGoal} 
+                onUpdateStatus={onUpdateGoalStatus} 
+                onUpdatePriority={onUpdateGoalPriority}
+                onUpdateProgress={onUpdateGoalProgress} 
+                onToggleMilestone={onToggleMilestone} 
+              />
+            ))}
+            <button onClick={() => onAddGoal({ title: 'New Growth Objective' })} className="border-2 border-dashed border-slate-200 rounded-3xl p-10 flex flex-col items-center justify-center text-slate-400 hover:border-indigo-300 hover:text-indigo-400 transition-all min-h-[450px]">
+              <i className="fas fa-plus text-2xl mb-2"></i>
+              <span className="font-bold">Add Manual Goal</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
+            <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+              <i className="fas fa-sticky-note text-amber-500"></i> Session Notes
+            </h3>
+            <textarea 
+              className="w-full min-h-[300px] p-4 bg-slate-50 border-none rounded-2xl text-sm text-slate-600 focus:ring-2 focus:ring-indigo-100 transition-all outline-none resize-none font-medium"
+              placeholder="Record strategic pivots, coaching breakthroughs, and session takeaways..."
+              value={client.notes || ''}
+              onChange={(e) => onUpdateClientNotes(client.id, e.target.value)}
+            />
+          </div>
+
+          {aiSuggestions.length > 0 && (
+            <div className="bg-slate-900 p-6 rounded-[2rem] text-white">
+              <h3 className="text-xs font-black text-indigo-400 uppercase tracking-widest mb-4">AI Recommendations</h3>
+              <div className="space-y-3">
+                {aiSuggestions.map((s, i) => (
+                  <div key={i} className="p-4 border border-white/10 rounded-2xl bg-white/5">
+                    <h4 className="font-bold text-xs mb-2">{s.title}</h4>
+                    <button onClick={() => applyAiGoal(s)} className="w-full py-2 bg-indigo-500 text-white rounded-xl font-bold text-[10px] uppercase">Adopt</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ClientProfile;

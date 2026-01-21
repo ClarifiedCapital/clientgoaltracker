@@ -1,0 +1,7 @@
+{
+  "name": "Elevate Goal Tracker",
+  "description": "A professional-grade goal tracking platform for coaches and consultants to manage client progress, generate AI-driven growth strategies, and visualize success.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

@@ -1,0 +1,81 @@
+
+import React, { useState, useEffect } from 'react';
+import Sidebar from './components/Sidebar';
+import Dashboard from './components/Dashboard';
+import ClientProfile from './components/ClientProfile';
+import { Client, Goal, GoalStatus, GoalCategory, GoalPriority } from './types';
+
+const INITIAL_CLIENTS: Client[] = [
+  { id: '1', name: 'Sarah Jenkins', email: 'sarah@example.com', industry: 'Real Estate', avatar: 'https://i.pravatar.cc/150?u=sarah', onboardingDate: '2024-01-01', bio: 'Scaling high-performance real estate teams.', notes: 'Session 1: Focused on prospecting habits.' },
+  { id: '2', name: 'Marcus Thorne', email: 'marcus@example.com', industry: 'Tech', avatar: 'https://i.pravatar.cc/150?u=marcus', onboardingDate: '2024-02-01', bio: 'Tech founder looking for exit strategy coaching.', notes: 'Session 3: Valuation discussion completed.' }
+];
+
+const App: React.FC = () => {
+  const [clients, setClients] = useState<Client[]>(() => {
+    const saved = localStorage.getItem('clients_v4');
+    return saved ? JSON.parse(saved) : INITIAL_CLIENTS;
+  });
+  const [goals, setGoals] = useState<Goal[]>(() => {
+    const saved = localStorage.getItem('goals_v4');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+
+  useEffect(() => { 
+    localStorage.setItem('clients_v4', JSON.stringify(clients)); 
+    localStorage.setItem('goals_v4', JSON.stringify(goals)); 
+  }, [clients, goals]);
+
+  const handleAddClient = () => {
+    const name = prompt('Client Name:');
+    if (!name) return;
+    const client: Client = { id: Date.now().toString(), name, email: '', industry: 'Consulting', avatar: `https://i.pravatar.cc/150?u=${Date.now()}`, onboardingDate: new Date().toISOString(), bio: 'New client strategy pending.', notes: '' };
+    setClients([...clients, client]);
+  };
+
+  const handleAddGoal = (partial: Partial<Goal>) => {
+    if (!selectedClientId) return;
+    const goal: Goal = {
+      id: Date.now().toString(),
+      clientId: selectedClientId,
+      title: partial.title || 'Untitled',
+      description: partial.description || '',
+      category: partial.category || GoalCategory.PERSONAL,
+      status: GoalStatus.NOT_STARTED,
+      priority: partial.priority || GoalPriority.MEDIUM,
+      progress: 0,
+      deadline: partial.deadline || new Date().toISOString(),
+      milestones: partial.milestones || [],
+      createdAt: new Date().toISOString()
+    };
+    setGoals([...goals, goal]);
+  };
+
+  const selectedClient = clients.find(c => c.id === selectedClientId);
+  const selectedClientGoals = goals.filter(g => g.clientId === selectedClientId);
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 font-sans">
+      <Sidebar clients={clients} selectedClientId={selectedClientId} onSelectClient={setSelectedClientId} onAddClient={handleAddClient} onDeleteClient={(id) => setClients(clients.filter(c => c.id !== id))} />
+      <main className="flex-1 max-h-screen overflow-y-auto">
+        {selectedClientId && selectedClient ? (
+          <ClientProfile 
+            client={selectedClient} 
+            goals={selectedClientGoals} 
+            onAddGoal={handleAddGoal} 
+            onDeleteGoal={(id) => setGoals(goals.filter(g => g.id !== id))} 
+            onUpdateGoalStatus={(id, status) => setGoals(goals.map(g => g.id === id ? {...g, status} : g))} 
+            onUpdateGoalPriority={(id, priority) => setGoals(goals.map(g => g.id === id ? {...g, priority} : g))}
+            onUpdateGoalProgress={(id, progress) => setGoals(goals.map(g => g.id === id ? {...g, progress} : g))} 
+            onUpdateClientNotes={(id, notes) => setClients(clients.map(c => c.id === id ? {...c, notes} : c))}
+            onToggleMilestone={(gid, mid) => setGoals(goals.map(g => g.id === gid ? {...g, milestones: g.milestones.map(m => m.id === mid ? {...m, isCompleted: !m.isCompleted} : m)} : g))} 
+          />
+        ) : (
+          <Dashboard clients={clients} goals={goals} onSelectClient={setSelectedClientId} />
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default App;

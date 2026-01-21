@@ -1,0 +1,70 @@
+
+import React from 'react';
+import { Goal, GoalStatus, GoalPriority } from '../types';
+
+interface GoalCardProps {
+  goal: Goal;
+  onDelete: (id: string) => void;
+  onUpdateStatus: (id: string, status: GoalStatus) => void;
+  onUpdatePriority: (id: string, priority: GoalPriority) => void;
+  onUpdateProgress: (id: string, progress: number) => void;
+  onToggleMilestone: (goalId: string, milestoneId: string) => void;
+}
+
+const GoalCard: React.FC<GoalCardProps> = ({ goal, onDelete, onUpdateStatus, onUpdatePriority, onUpdateProgress, onToggleMilestone }) => {
+  const getPriorityColor = (p: GoalPriority) => {
+    switch(p) {
+      case GoalPriority.HIGH: return 'text-rose-600 bg-rose-50 border-rose-100';
+      case GoalPriority.MEDIUM: return 'text-amber-600 bg-amber-50 border-amber-100';
+      default: return 'text-slate-500 bg-slate-50 border-slate-100';
+    }
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col min-h-[450px]">
+      <div className="flex justify-between items-start mb-4">
+        <div className="flex gap-2">
+          <span className="text-[9px] font-black uppercase bg-slate-100 px-3 py-1 rounded-full text-slate-500">{goal.category}</span>
+          <span className={`text-[9px] font-black uppercase px-3 py-1 rounded-full border ${getPriorityColor(goal.priority)}`}>
+            {goal.priority} Priority
+          </span>
+        </div>
+        <button onClick={() => onDelete(goal.id)} className="text-slate-300 hover:text-rose-500 transition-colors"><i className="fas fa-trash-alt text-xs"></i></button>
+      </div>
+      
+      <h4 className="text-xl font-black text-slate-800 leading-tight mb-2">{goal.title}</h4>
+      <p className="text-xs text-slate-500 mb-6 line-clamp-2">{goal.description}</p>
+
+      <div className="mb-6">
+        <div className="flex justify-between text-xs font-black text-indigo-600 mb-2"><span>Progress</span><span>{goal.progress}%</span></div>
+        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+          <div className="bg-indigo-600 h-full transition-all duration-500" style={{ width: `${goal.progress}%` }}></div>
+        </div>
+        <input type="range" value={goal.progress} onChange={(e) => onUpdateProgress(goal.id, parseInt(e.target.value))} className="w-full mt-4 h-1 bg-slate-200 accent-indigo-600 appearance-none rounded-full cursor-pointer" />
+      </div>
+
+      <div className="flex-1 space-y-2 overflow-y-auto mb-6 pr-2">
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Milestones</p>
+        {goal.milestones.map(m => (
+          <div key={m.id} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-xl transition-all">
+            <button onClick={() => onToggleMilestone(goal.id, m.id)} className={`w-5 h-5 rounded-lg border-2 transition-all flex items-center justify-center ${m.isCompleted ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-200 text-transparent'}`}>
+              <i className="fas fa-check text-[8px]"></i>
+            </button>
+            <span className={`text-xs ${m.isCompleted ? 'text-slate-300 line-through' : 'text-slate-600'}`}>{m.title}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <select value={goal.status} onChange={(e) => onUpdateStatus(goal.id, e.target.value as GoalStatus)} className="w-full p-3 bg-slate-50 border-none rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-500 cursor-pointer">
+          {Object.values(GoalStatus).map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={goal.priority} onChange={(e) => onUpdatePriority(goal.id, e.target.value as GoalPriority)} className="w-full p-3 bg-slate-50 border-none rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-500 cursor-pointer">
+          {Object.values(GoalPriority).map(p => <option key={p} value={p}>{p} Priority</option>)}
+        </select>
+      </div>
+    </div>
+  );
+};
+
+export default GoalCard;
